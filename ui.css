@@ -102,3 +102,45 @@ h2 { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 700; }
   .fields .field:first-child { grid-column: 1 / -1; }
   h1 { font-size: 26px; }
 }
+
+/* ---- sections shared by setup and Settings ---- */
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--blue); }
+.skips { display: flex; flex-direction: column; gap: 14px; }
+.skips .tokens:empty { display: none; }
+
+/* character picker */
+.defendants { display: flex; gap: 12px; flex-wrap: wrap; }
+.defendant {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 148px; padding: 14px 10px 12px;
+  border: 1.5px solid var(--line); border-radius: 14px; background: var(--white); cursor: pointer; color: var(--ink); font-size: 14px; font-weight: 600;
+}
+.defendant input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.defendant img { width: 96px; height: 112px; object-fit: contain; }
+.defendant:hover { border-color: var(--paper); }
+.defendant:has(input:checked) { border-color: var(--blue); background: var(--blue-tint); color: var(--blue); }
+.defendant:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* AI judge: provider, key, model */
+.judge-setup { display: flex; flex-direction: column; gap: 14px; }
+.providers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.provider {
+  position: relative; display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 14px;
+  background: var(--white); cursor: pointer;
+}
+.provider input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.provider b { font-size: 16px; }
+.provider span { font-size: 13px; color: var(--seal); }
+.provider:hover { border-color: var(--paper); }
+.provider:has(input:checked) { border-color: var(--blue); background: var(--blue-tint); }
+.provider:has(input:checked) b { color: var(--blue); }
+.provider:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.key-row { display: flex; gap: 10px; }
+.key-row input { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+.key-row .btn { min-height: 0; padding: 0 16px; font-size: 14px; }
+.hint-line { margin: -8px 0 0; font-size: 13px; color: var(--seal); }
+.key-status { margin: 0; min-height: 20px; font-size: 14px; font-weight: 600; color: var(--seal); }
+.key-status:empty { display: none; }
+.key-status.good { color: var(--green-deep); }
+.key-status.bad { color: #a23b2e; }
+.key-status.warn { color: var(--gold-deep); }
+@media (max-width: 600px) { .providers { grid-template-columns: 1fr; } }

@@ -92,3 +92,215 @@ function skipSummary(skips, custom = []) {
 
 const splitCustom = (s) => String(s || "").split(",").map((w) => w.trim()).filter(Boolean);
 const shortDate = (iso) => (iso ? new Date(`${iso}T00:00`).toLocaleDateString([], { month: "short", day: "numeric" }) : "");
+
+// ---------- Sections shared word-for-word by setup and Settings ----------
+// Setup shows one per step; Settings shows them all, in the same order.
+
+const escHTML = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const SECTIONS = {
+  goal: { label: "Savings goal", title: "What are you saving for?", sub: "A goal makes every skip feel like progress. It’s optional, and you can change it anytime." },
+  skips: { label: "Skip these purchases", title: "What should we never ask about?", sub: "Essentials won’t trigger a check-in. Pick from the list or add your own." },
+  character: { label: "Your character", title: "Pick your character in court", sub: "The defendant you play when a quick check goes to trial." },
+  judge: {
+    label: "AI judge",
+    title: "Connect your AI judge",
+    sub: "The judge and witnesses run on your own API key. It’s stored only in this browser and only sent to the provider you pick.",
+  },
+};
+
+function goalFieldsHTML(s) {
+  return `<div class="pick"><span class="tiny">Pick one to start</span><div class="suggest" id="suggest"></div></div>
+    <div class="fields">
+      <label class="field">Goal<input id="gname" placeholder="Spring break trip" value="${escHTML(s.goalName)}" /></label>
+      <label class="field">Amount<input id="gamount" type="number" min="1" step="1" placeholder="600" value="${escHTML(s.goalAmount)}" /></label>
+      <label class="field">By<input id="gdate" type="date" value="${escHTML(s.goalDate)}" /></label>
+    </div>`;
+}
+
+function skipFieldsHTML() {
+  return `<div id="skips" class="skips">
+    <div class="chips"></div>
+    <div class="add-row"><label class="field">Add a product or store<input placeholder="Contact lenses, Chegg" /></label><button class="btn secondary" type="button" data-add>Add</button></div>
+    <div class="tokens"></div>
+  </div>`;
+}
+
+function characterFieldsHTML(s) {
+  return `<div class="defendants" role="radiogroup" aria-label="Your character">
+    ${["1", "2"]
+      .map(
+        (v) => `<label class="defendant"><input type="radio" name="defendant" value="${v}"${(s.defendant || "1") === v ? " checked" : ""} />
+          <img src="assets/characters/defendant-${v}.png" alt="" /><span>Defendant ${v}</span></label>`
+      )
+      .join("")}
+  </div>`;
+}
+
+const PROVIDERS = {
+  anthropic: {
+    name: "Claude",
+    by: "Anthropic API key",
+    prefix: "sk-ant-",
+    where: "Get one at platform.claude.com → API keys.",
+    keyField: "anthropicKey",
+    modelField: "anthropicModel",
+    models: [
+      ["claude-haiku-5-5", "Claude Haiku 5.5 · fastest, cheapest"],
+      ["claude-sonnet-5-5", "Claude Sonnet 5.5 · better writing, slower"],
+      ["claude-opus-5-5", "Claude Opus 5.5 · best, slowest and priciest"],
+    ],
+  },
+  openrouter: {
+    name: "Any model",
+    by: "OpenRouter API key",
+    prefix: "sk-or-",
+    where: "Get one at openrouter.ai → Keys.",
+    keyField: "openrouterKey",
+    modelField: "openrouterModel",
+    models: [
+      ["anthropic/claude-haiku-5.5", "Claude Haiku 5.5 · $0.10 / $0.50 per M tokens"],
+      ["deepseek/deepseek-v4-flash", "DeepSeek V4 Flash · $0.09 / $0.18"],
+      ["openai/gpt-5-nano", "GPT-5 nano · $0.05 / $0.40"],
+      ["google/gemini-3.1-flash-lite", "Gemini 3.1 Flash Lite · $0.25 / $1.50"],
+    ],
+  },
+};
+
+function judgeFieldsHTML() {
+  return `<div class="judge-setup" id="judge">
+    <div class="providers" role="radiogroup" aria-label="AI provider">
+      ${Object.entries(PROVIDERS)
+        .map(([id, p]) => `<label class="provider"><input type="radio" name="provider" value="${id}" /><b>${p.name}</b><span>${p.by}</span></label>`)
+        .join("")}
+    </div>
+    <label class="field">Your API key
+      <span class="key-row"><input id="apiKey" type="password" autocomplete="off" spellcheck="false" /><button type="button" class="btn secondary" data-show>Show</button></span>
+    </label>
+    <p class="hint-line" id="keyWhere"></p>
+    <label class="field">Model<select id="model"></select></label>
+    <p class="key-status" id="keyStatus" role="status"></p>
+  </div>`;
+}
+
+// Settings state shared by both pages.
+function readSettings(settings) {
+  const provider = settings.provider || (settings.mode === "openrouter" ? "openrouter" : "anthropic");
+  return {
+    goalName: settings.goalName || "",
+    goalAmount: settings.goalAmount || "",
+    goalDate: settings.goalDate || "",
+    skips: settings.skipCategories || [...DEFAULT_SKIPS],
+    custom: splitCustom(settings.skipCustom),
+    defendant: settings.defendant || "1",
+    provider,
+    anthropicKey: settings.anthropicKey || "",
+    anthropicModel: settings.anthropicModel || PROVIDERS.anthropic.models[0][0],
+    openrouterKey: settings.openrouterKey || "",
+    openrouterModel: settings.openrouterModel || PROVIDERS.openrouter.models[0][0],
+    scripted: settings.mode === "scripted",
+  };
+}
+
+function writeSettings(settings, s) {
+  return {
+    ...settings,
+    goalName: s.goalName,
+    goalAmount: s.goalAmount,
+    goalDate: s.goalDate,
+    skipCategories: s.skips,
+    skipCustom: s.custom.join(", "),
+    defendant: s.defendant,
+    provider: s.provider,
+    anthropicKey: s.anthropicKey,
+    anthropicModel: s.anthropicModel,
+    openrouterKey: s.openrouterKey,
+    openrouterModel: s.openrouterModel,
+    // The court uses the AI provider unless the testing switch in Settings turns on the scripted court.
+    mode: s.scripted ? "scripted" : s.provider,
+  };
+}
+
+function wireGoal(root, s, onChange) {
+  const name = root.querySelector("#gname"), amount = root.querySelector("#gamount"), date = root.querySelector("#gdate");
+  const keep = () => {
+    Object.assign(s, { goalName: name.value.trim(), goalAmount: amount.value ? String(Number(amount.value)) : "", goalDate: date.value });
+    onChange?.();
+  };
+  renderSuggestions(root.querySelector("#suggest"), { name, amount, onPick: keep });
+  for (const el of [name, amount, date]) el.addEventListener("input", keep);
+  return { name, amount, date, keep };
+}
+
+function wireCharacter(root, s, onChange) {
+  root.querySelector(".defendants").addEventListener("change", (e) => {
+    if (e.target.name !== "defendant") return;
+    s.defendant = e.target.value;
+    onChange?.();
+  });
+}
+
+const keyLooksRight = (provider, key) => key.startsWith(PROVIDERS[provider].prefix) && key.length > PROVIDERS[provider].prefix.length + 10;
+
+// Provider choice, key (with format check) and model. Calls onChange after each edit.
+function wireJudge(root, s, onChange) {
+  const key = root.querySelector("#apiKey"), model = root.querySelector("#model"), status = root.querySelector("#keyStatus");
+  const draw = () => {
+    const p = PROVIDERS[s.provider];
+    for (const r of root.querySelectorAll("input[name=provider]")) r.checked = r.value === s.provider;
+    key.value = s[p.keyField];
+    key.placeholder = `${p.prefix}…`;
+    root.querySelector("#keyWhere").textContent = p.where;
+    model.innerHTML = p.models.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+    model.value = s[p.modelField];
+    setKeyStatus(status, "");
+  };
+  root.querySelector(".providers").addEventListener("change", (e) => {
+    s.provider = e.target.value;
+    draw();
+    onChange?.();
+  });
+  key.addEventListener("input", () => {
+    s[PROVIDERS[s.provider].keyField] = key.value.trim();
+    setKeyStatus(status, "");
+    onChange?.();
+  });
+  model.addEventListener("change", () => {
+    s[PROVIDERS[s.provider].modelField] = model.value;
+    onChange?.();
+  });
+  root.querySelector("[data-show]").onclick = (e) => {
+    key.type = key.type === "password" ? "text" : "password";
+    e.currentTarget.textContent = key.type === "password" ? "Show" : "Hide";
+  };
+  draw();
+  return { key, status };
+}
+
+function setKeyStatus(el, text, tone = "") {
+  el.textContent = text;
+  el.className = `key-status ${tone}`;
+}
+
+// Format check, then a free call to the provider. Resolves true when the key works.
+// Network trouble doesn't block: it says so and lets you carry on.
+async function checkJudgeKey(s, status) {
+  const p = PROVIDERS[s.provider];
+  const key = s[p.keyField];
+  if (!key) return setKeyStatus(status, `Paste your ${p.by} to continue.`, "bad"), false;
+  if (!keyLooksRight(s.provider, key)) return setKeyStatus(status, `That doesn’t look like an ${p.by}. It should start with “${p.prefix}”.`, "bad"), false;
+  setKeyStatus(status, "Checking your key…");
+  try {
+    const r = await chrome.runtime.sendMessage({ type: "checkKey", provider: s.provider, key });
+    if (r?.ok && r.valid) return setKeyStatus(status, "Key works. The judge is ready.", "good"), true;
+    if (r?.ok && !r.valid) return setKeyStatus(status, `${p.name === "Claude" ? "Anthropic" : "OpenRouter"} didn’t accept that key. Check it and try again.`, "bad"), false;
+    setKeyStatus(status, `Couldn’t check the key right now (${r?.error || "no answer"}). It’s saved; we’ll try it at your first trial.`, "warn");
+    return true;
+  } catch {
+    setKeyStatus(status, "Couldn’t check the key right now. It’s saved; we’ll try it at your first trial.", "warn");
+    return true;
+  }
+}
+
+// True when the AI judge has a key in the right format for the chosen provider.
+const judgeReady = (s) => keyLooksRight(s.provider, s[PROVIDERS[s.provider].keyField] || "");

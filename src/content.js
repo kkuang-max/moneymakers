@@ -737,7 +737,7 @@
         onFallback?.(e.message);
       }
     } else {
-      await wait(650); // a beat so it doesn't feel instant
+      await wait(250); // a beat so it doesn't feel instant
     }
     return globalThis.gicScripted(stage, ctx);
   }
@@ -766,7 +766,7 @@
         <p class="muted center">The judge is reading your case for ${item.items.length > 1 ? "this cart" : `the ${esc(short)}`}.</p>
       </div>`, "centered");
     const openP = courtTurn("open", ctx(), settings);
-    const [open] = await Promise.all([openP, wait(2200)]);
+    const [open] = await Promise.all([openP, wait(900)]);
 
     // E07 "Courtroom rounds": a battle-style stage (the judge at the bench, you
     // seen from behind), a status row, the judge's current line and your answer box.
@@ -919,7 +919,7 @@
     async function sayNext(text, n, of) {
       if (!judgeBox.querySelector(".prompt.pending")) judgeBox.insertAdjacentHTML("beforeend", bubble(DOTS, n, of, true));
       stage.classList.add("thinking");
-      await wait(900);
+      await wait(450);
       stage.classList.remove("thinking");
       say("judge", text, [n, of]);
     }
@@ -979,6 +979,14 @@
       // Decide what comes next first, so we know if the judge has a second line (the next question).
       const step = flow.next(state);
       const pair = step.action === "ask" || step.action === "recess" ? 2 : 1;
+      if (step.action === "rule") {
+        // The court has decided: from its last reaction on, no more typing.
+        input.disabled = true;
+        send.disabled = true;
+        input.value = "";
+        grow();
+        input.placeholder = "The court has heard your case.";
+      }
       say("judge", r.acknowledge, [1, pair]);
       await readPause(r.acknowledge);
 
@@ -1005,7 +1013,7 @@
       if (step.action === "recess") {
         moment(step.moment);
         await readPause(step.moment);
-        state.totalRounds += 1;
+        state.recesses = (state.recesses || 0) + 1;
       }
       state.round += 1;
       setRound();
@@ -1043,12 +1051,12 @@
     const items = [...layer.querySelectorAll(".checks li")];
     for (const li of items) {
       li.classList.add("active");
-      await wait(1900);
+      await wait(1100);
       li.classList.replace("active", "done");
       await wait(250);
     }
     const { reason } = await reasonP;
-    await wait(700);
+    await wait(400);
     transcript.push({ role: "judge", text: reason });
     showVerdict(item, settings, history, profile, verdict, reason, transcript);
   }
@@ -1479,6 +1487,7 @@ label input:focus { border-color: var(--blue); }
 }
 .composer textarea::placeholder { color: #8A909C; }
 .composer textarea:focus { border-color: var(--blue); }
+.composer textarea:disabled { background: var(--bill); border-color: var(--paper); color: var(--slate); }
 .send { width: 54px; height: 54px; flex: none; border: 0; border-radius: 14px; background: #2A2E35; display: grid; place-items: center; }
 .send img { width: 20px; height: 20px; }
 .send:disabled { opacity: .35; cursor: default; }

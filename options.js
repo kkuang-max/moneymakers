@@ -1,7 +1,8 @@
-// Settings page (Figma "Settings" window). Every change saves right away.
-const form = document.getElementById("form");
-const status = document.getElementById("status");
-const skipState = { skips: [...DEFAULT_SKIPS], custom: [] };
+// Settings page. Same sections, order and words as the setup flow (see shared.js).
+// Skip list and character save as you go; the goal and the AI judge save with their buttons.
+const $ = (id) => document.getElementById(id);
+const status = $("status");
+let s = readSettings({});
 
 function flash(msg) {
   status.textContent = msg;
@@ -9,84 +10,87 @@ function flash(msg) {
   flash.t = setTimeout(() => (status.textContent = ""), 2500);
 }
 
-function showMode() {
-  const mode = form.elements.mode.value;
-  for (const el of document.querySelectorAll(".mode-fields")) el.hidden = el.dataset.mode !== mode;
-}
-
-// E17 (no goal yet): "Quick start" suggestions and a "Save goal" button.
-// E18 (goal set): "Update goal" plus "Remove goal, just save".
-function syncGoalMode(hasGoal) {
-  document.getElementById("quickStart").hidden = hasGoal;
-  document.getElementById("updateGoal").textContent = hasGoal ? "Update goal" : "Save goal";
-  document.getElementById("removeGoal").hidden = !hasGoal;
-}
-
-async function save(msg = "Saved") {
+async function save(msg = "Saved", extra = {}) {
   const { settings = {} } = await chrome.storage.local.get("settings");
-  const data = Object.fromEntries(new FormData(form));
-  await chrome.storage.local.set({ settings: { ...settings, ...data, skipCategories: skipState.skips, skipCustom: skipState.custom.join(", ") } });
+  await chrome.storage.local.set({ settings: { ...writeSettings(settings, s), ...extra } });
   flash(msg);
+  syncJudgeMissing();
 }
+
+const hasGoal = () => !!(s.goalName && Number(s.goalAmount));
+function syncGoalButtons() {
+  $("updateGoal").textContent = hasGoal() ? "Update goal" : "Save goal";
+  $("removeGoal").hidden = !hasGoal();
+}
+function syncJudgeMissing() {
+  $("judgeMissing").hidden = s.scripted || judgeReady(s);
+}
+
+for (const el of document.querySelectorAll("[data-title]")) el.textContent = SECTIONS[el.dataset.title].title;
+for (const el of document.querySelectorAll("[data-sub]")) el.textContent = SECTIONS[el.dataset.sub].sub;
 
 chrome.storage.local.get({ settings: {} }).then(({ settings }) => {
-  if (settings.mode === "live") settings.mode = "openrouter"; // older builds
-  for (const el of form.elements) {
-    if (!el.name || settings[el.name] == null) continue;
-    if (el.type === "radio") el.checked = el.value === settings[el.name];
-    else el.value = settings[el.name];
-  }
-  skipState.skips = settings.skipCategories || [...DEFAULT_SKIPS];
-  skipState.custom = splitCustom(settings.skipCustom);
-  if (settings.mode && settings.mode !== "scripted") document.getElementById("dev").open = true;
-  showMode();
-  syncGoalMode(!!(settings.goalName && Number(settings.goalAmount)));
-  renderSuggestions(document.getElementById("suggest"), { name: form.elements.goalName, amount: form.elements.goalAmount });
-  renderSkipEditor(document.getElementById("skips"), skipState, () => save());
-});
+  s = readSettings(settings);
+  $("goalFields").innerHTML = goalFieldsHTML(s);
+  $("skipFields").innerHTML = skipFieldsHTML();
+  $("characterFields").innerHTML = characterFieldsHTML(s);
+  $("judgeFields").innerHTML = judgeFieldsHTML();
 
-// Goal fields save with their buttons; everything else saves as you go.
-const GOAL_FIELDS = ["goalName", "goalAmount", "goalDate"];
-let timer;
-form.addEventListener("input", (e) => {
-  if (GOAL_FIELDS.includes(e.target.name) || !e.target.name) return;
-  clearTimeout(timer);
-  timer = setTimeout(save, 500);
-});
-form.elements.mode.addEventListener("change", () => {
-  showMode();
-  save();
-});
+  const goal = wireGoal($("goalCard"), s);
+  renderSkipEditor($("skips"), s, () => save());
+  wireCharacter($("characterFields"), s, () => save("Character saved"));
+  const judge = wireJudge($("judgeCard"), s);
 
-document.getElementById("updateGoal").onclick = async () => {
-  const hasGoal = !!(form.elements.goalName.value.trim() && Number(form.elements.goalAmount.value));
-  if (form.elements.goalName.value.trim() && !hasGoal) return form.elements.goalAmount.focus();
-  await save(hasGoal ? "Goal saved" : "Saved");
-  syncGoalMode(hasGoal);
-};
-document.getElementById("removeGoal").onclick = async () => {
-  for (const n of ["goalName", "goalAmount", "goalDate"]) form.elements[n].value = "";
-  await save("Goal removed. Skips still add up.");
-  syncGoalMode(false);
-  form.elements.goalName.dispatchEvent(new Event("input"));
-};
+  $("updateGoal").onclick = async () => {
+    goal.keep();
+    if (s.goalName && !(Number(s.goalAmount) > 0)) return goal.amount.focus();
+    await save(hasGoal() ? "Goal saved" : "Saved");
+    syncGoalButtons();
+  };
+  $("removeGoal").onclick = async () => {
+    for (const el of [goal.name, goal.amount, goal.date]) el.value = "";
+    goal.keep();
+    goal.name.dispatchEvent(new Event("input"));
+    await save("Goal removed. Skips still add up.");
+    syncGoalButtons();
+  };
 
-const closeTab = () => chrome.tabs.getCurrent((t) => (t ? chrome.tabs.remove(t.id) : window.close()));
-document.getElementById("close").onclick = closeTab;
-document.getElementById("back").onclick = () => (history.length > 1 ? history.back() : closeTab());
+  $("saveKey").onclick = async (e) => {
+    e.currentTarget.disabled = true;
+    const ok = await checkJudgeKey(s, judge.status);
+    e.currentTarget.disabled = false;
+    if (ok) await save("AI judge saved");
+  };
+
+  $("scripted").checked = s.scripted;
+  $("scripted").onchange = () => {
+    s.scripted = $("scripted").checked;
+    save(s.scripted ? "Using the scripted court" : "Using the AI judge");
+  };
+  $("savedSoFar").value = settings.savedSoFar || "";
+  $("savedSoFar").oninput = () => {
+    clearTimeout($("savedSoFar").t);
+    $("savedSoFar").t = setTimeout(() => save("Saved", { savedSoFar: $("savedSoFar").value }), 500);
+  };
+  if (s.scripted) $("dev").open = true;
+
+  syncGoalButtons();
+  syncJudgeMissing();
+  if (location.hash === "#judge") $("judgeCard").scrollIntoView();
+});
 
 // Items you clicked "Never ask about this item" on, each removable.
 async function renderNever() {
   const { neverItems } = await chrome.storage.local.get({ neverItems: [] });
-  const box = document.getElementById("never");
-  document.getElementById("neverBox").hidden = !neverItems.length;
+  const box = $("never");
+  $("neverBox").hidden = !neverItems.length;
   box.replaceChildren();
   for (const t of neverItems) {
     const tok = document.createElement("span");
     tok.className = "token";
+    tok.title = t;
     const label = document.createElement("span");
     label.textContent = t;
-    tok.title = t;
     const x = document.createElement("button");
     x.type = "button";
     x.setAttribute("aria-label", `Ask about ${t} again`);
@@ -103,7 +107,12 @@ async function renderNever() {
 }
 renderNever();
 
-document.getElementById("reset").onclick = async () => {
-  await chrome.storage.local.set({ history: [], recess: {}, wishlist: [], neverItems: [] });
+const closeTab = () => chrome.tabs.getCurrent((t) => (t ? chrome.tabs.remove(t.id) : window.close()));
+$("close").onclick = closeTab;
+$("back").onclick = () => (history.length > 1 ? history.back() : closeTab());
+
+$("reset").onclick = async () => {
+  await chrome.storage.local.set({ history: [], recess: {}, wishlist: [], neverItems: [], lastSkip: null });
+  renderNever();
   flash("History cleared");
 };

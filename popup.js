@@ -14,6 +14,7 @@ async function renderNotice(lastSkip) {
   const box = $("notice");
   box.hidden = !lastSkip || Date.now() - lastSkip.date > 2 * 60 * 60 * 1000 || lastSkip.kind === "pass";
   if (box.hidden) return;
+  box.querySelector("b").textContent = "Your last checkout wasn’t checked";
   $("noticeText").textContent = `On ${lastSkip.site.replace(/^www\./, "")}: ${lastSkip.reason[0].toUpperCase()}${lastSkip.reason.slice(1)}`;
   const act = $("noticeAct");
   if (lastSkip.kind === "never") {
@@ -39,6 +40,15 @@ async function renderNotice(lastSkip) {
 async function render() {
   const { history, settings, lastSkip } = await chrome.storage.local.get({ history: [], settings: {}, lastSkip: null });
   renderNotice(lastSkip);
+  // No AI key yet (and not on the scripted court): say so, since trials need it.
+  const keyless = settings.mode !== "scripted" && !(settings.mode === "openrouter" ? settings.openrouterKey : settings.anthropicKey);
+  if ($("notice").hidden && keyless) {
+    $("notice").hidden = false;
+    $("notice").querySelector("b").textContent = "Add your API key to start trials";
+    $("noticeText").textContent = "The judge runs on your own Claude (Anthropic) or OpenRouter key.";
+    $("noticeAct").textContent = "Add key";
+    $("noticeAct").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("options.html#judge") });
+  }
   const saved = (Number(settings.savedSoFar) || 0) + history.filter(isSave).reduce((t, h) => t + (h.total || 0), 0);
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   $("month").textContent = money(history.filter((h) => isSave(h) && h.date >= monthStart).reduce((t, h) => t + (h.total || 0), 0));

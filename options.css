@@ -25,12 +25,6 @@ form { display: flex; flex-direction: column; gap: 20px; }
 .dev p.tiny { margin: 0; font-weight: 500; }
 a.btn { text-decoration: none; }
 code { font-size: 12px; background: var(--bill); padding: 1px 5px; border-radius: 5px; }
-.defendants { display: flex; gap: 12px; flex-wrap: wrap; }
-.defendant { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 132px; padding: 12px 10px 10px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; color: var(--ink); font-size: 13px; font-weight: 600; }
-.defendant input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.defendant img { width: 84px; height: 98px; object-fit: contain; }
-.defendant:has(input:checked) { border-color: var(--blue); background: var(--blue-tint); color: var(--blue); }
-.defendant:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
 @media (max-width: 600px) {
   body { padding: 0; }
   .window { border-radius: 0; box-shadow: none; padding: 20px 16px 40px; }
@@ -39,3 +33,11 @@ code { font-size: 12px; background: var(--bill); padding: 1px 5px; border-radius
 .never { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
 .never .token { max-width: 100%; }
 .never .token span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.judge-missing { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; border-radius: 14px; background: var(--gold-tint); border: 1px solid #e6d6c4; }
+.judge-missing b { color: var(--gold-deep); font-size: 15px; }
+.judge-missing span { font-size: 14px; }
+.heading .eyebrow { margin-bottom: 2px; }
+.check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; }
+.check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--blue); }
+#goalFields { display: flex; flex-direction: column; gap: 14px; }
+.card h2 { font-size: 20px; }
