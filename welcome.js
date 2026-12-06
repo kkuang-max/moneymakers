@@ -44,7 +44,7 @@ const VIEWS = [
       <div><span class="ic"><img src="assets/ui/flag.svg" alt="" /></span><b>Skips become savings</b><p>Every “not today” adds up toward what you really want.</p></div>
     </div>
     <button class="btn primary" data-next>Get started</button>
-    <p class="fine">Takes about 2 minutes. You’ll need your own Claude (Anthropic) or OpenRouter API key for the judge.</p>
+    <p class="fine">Takes about 2 minutes. For an AI judge, have your Claude (Anthropic) or OpenRouter API key ready. No key? You can use the scripted judge.</p>
   </section>`,
 
   // 1 · Savings goal
@@ -84,8 +84,7 @@ const VIEWS = [
             <div class="row"><span class="blue">$0 of $${amount}</span><span class="muted">${s.goalDate ? `by ${shortDate(s.goalDate)}` : ""}</span></div></div>`
         : `<div class="card goal-card"><span class="tiny">Your savings</span><span class="name">$0 saved</span><div class="bar"><i style="width:0"></i></div>
             <div class="row"><span class="blue">Next milestone $100</span><span class="muted">No goal yet, that’s fine</span></div></div>`;
-    const p = PROVIDERS[s.provider];
-    const model = p.models.find(([v]) => v === s[p.modelField])?.[1].split(" · ")[0] || s[p.modelField];
+    const [judgeLabel, judgeText] = judgeSummary(s);
     return `<section class="setup center">
       <span class="check-coin"><img src="assets/ui/check-34.svg" alt="" /></span>
       <h1>You’re all set</h1>
@@ -93,7 +92,7 @@ const VIEWS = [
       ${goal}
       <div class="tip"><span class="ic"><img src="assets/ui/check-16.svg" alt="" /></span><span><b>Never asks about</b> ${escHTML(skipSummary(s.skips, s.custom))}</span></div>
       <div class="tip"><img class="tip-char" src="assets/characters/defendant-${s.defendant}.png" alt="" /><span><b>You play</b> Defendant ${s.defendant}</span></div>
-      <div class="tip"><span class="ic"><img src="assets/ui/scale-22.svg" alt="" /></span><span><b>AI judge</b> ${escHTML(model)} with your ${p.by}</span></div>
+      <div class="tip"><span class="ic"><img src="assets/ui/scale-22.svg" alt="" /></span><span><b>${judgeLabel}</b> ${escHTML(judgeText)}</span></div>
       <div class="tip"><span class="ic"><img src="assets/ui/pin.svg" alt="" /></span><span><b>Pin the jar</b> to your toolbar so your savings are one click away</span></div>
       <p class="tiny">You can change all of this later in Settings.</p>
       <button class="btn primary wide" data-next>Finish setup</button>
@@ -137,18 +136,19 @@ function render() {
   if (step === 2) renderSkipEditor($("#skips"), s, () => {});
   if (step === 3) wireCharacter(app, s);
   if (step === 4) {
-    const j = wireJudge(app, s);
+    const label = () => (next.textContent = s.provider === "scripted" ? "Continue without a key" : "Check key and continue");
+    const j = wireJudge(app, s, label);
+    label();
     // A key is required: the button checks it with the provider before moving on.
     next.onclick = async () => {
       next.disabled = true;
       const ok = await checkJudgeKey(s, j.status);
       next.disabled = false;
       if (!ok) return j.key.focus();
-      s.scripted = false;
       await save();
-      setTimeout(() => go(5), 700);
+      setTimeout(() => go(5), s.provider === "scripted" ? 0 : 700);
     };
-    j.key.focus();
+    if (s.provider !== "scripted") j.key.focus();
     return;
   }
   if (step === 6) {

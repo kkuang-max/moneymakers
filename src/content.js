@@ -9,6 +9,17 @@
 
   const flow = globalThis.gicFlow;
   const LIVE_TIMEOUT_MS = 25000;
+  // Courtroom pacing, in one place. Tuned so every turn has the same rhythm:
+  // think (dots) -> line 1 (read) -> short typing beat -> line 2.
+  const PACE = {
+    loading: 1200, // "Court is now in session…" stays at least this long
+    think: 1000, // the judge's thinking dots, at least this long (longer only if the AI is slower)
+    nextLine: 600, // typing beat before the judge's second line
+    readBase: 1400, // reading time: base + per word, between min and max
+    perWord: 200,
+    readMin: 2000,
+    readMax: 5500,
+  };
 
   // Buttons that mean "I'm buying now". Amazon changes these, so keep a list.
   const BUY_SELECTORS = [
@@ -753,7 +764,6 @@
         onFallback?.(e.message);
       }
     } else {
-      await wait(250); // a beat so it doesn't feel instant
     }
     return globalThis.gicScripted(stage, ctx);
   }
@@ -782,7 +792,7 @@
         <p class="muted center">The judge is reading your case for ${item.items.length > 1 ? "this cart" : `the ${esc(short)}`}.</p>
       </div>`, "centered");
     const openP = courtTurn("open", ctx(), settings);
-    const [open] = await Promise.all([openP, wait(900)]);
+    const [open] = await Promise.all([openP, wait(PACE.loading)]);
 
     // E07 "Courtroom rounds": a battle-style stage (the judge at the bench, you
     // seen from behind), a status row, the judge's current line and your answer box.
@@ -930,13 +940,13 @@
     // You can type in the meantime; sending waits until the judge has asked the question.
     const readPause = (t) => {
       const words = String(t || "").split(/\s+/).filter(Boolean).length;
-      return wait(Math.min(6000, Math.max(1800, 1000 + words * 240)));
+      return wait(Math.min(PACE.readMax, Math.max(PACE.readMin, PACE.readBase + words * PACE.perWord)));
     };
     // Line 2 of 2: a typing bubble appears under line 1 for a short beat, then fills in.
     async function sayNext(text, n, of) {
       if (!judgeBox.querySelector(".prompt.pending")) judgeBox.insertAdjacentHTML("beforeend", bubble(DOTS, n, of, true));
       stage.classList.add("thinking");
-      await wait(450);
+      await wait(PACE.nextLine);
       stage.classList.remove("thinking");
       say("judge", text, [n, of]);
     }
@@ -948,7 +958,10 @@
     async function ask(stage, extra, who = "judge") {
       const stop = typing(who);
       try {
-        return await courtTurn(stage, ctx(extra), settings, fallbackNote);
+        // The judge always "thinks" for about the same time: a fast reply waits out the
+        // minimum, a slow AI reply simply takes longer. No flashes, no instant answers.
+        const [turn] = await Promise.all([courtTurn(stage, ctx(extra), settings, fallbackNote), wait(PACE.think)]);
+        return turn;
       } finally {
         stop();
       }

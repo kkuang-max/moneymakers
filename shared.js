@@ -105,7 +105,7 @@ const SECTIONS = {
   judge: {
     label: "AI judge",
     title: "Connect your AI judge",
-    sub: "The judge and witnesses run on your own API key. It’s stored only in this browser and only sent to the provider you pick.",
+    sub: "Use your own API key for an AI judge and witnesses (stored only in this browser, only sent to the provider you pick), or go without a key and use the scripted judge.",
   },
 };
 
@@ -173,19 +173,24 @@ function judgeFieldsHTML() {
       ${Object.entries(PROVIDERS)
         .map(([id, p]) => `<label class="provider"><input type="radio" name="provider" value="${id}" /><b>${p.name}</b><span>${p.by}</span></label>`)
         .join("")}
+      <label class="provider"><input type="radio" name="provider" value="scripted" /><b>No API key</b><span>Scripted judge, free</span></label>
     </div>
-    <label class="field">Your API key
-      <span class="key-row"><input id="apiKey" type="password" autocomplete="off" spellcheck="false" /><button type="button" class="btn secondary" data-show>Show</button></span>
-    </label>
-    <p class="hint-line" id="keyWhere"></p>
-    <label class="field">Model<select id="model"></select></label>
+    <div class="key-fields" id="keyFields">
+      <label class="field">Your API key
+        <span class="key-row"><input id="apiKey" type="password" autocomplete="off" spellcheck="false" /><button type="button" class="btn secondary" data-show>Show</button></span>
+      </label>
+      <p class="hint-line" id="keyWhere"></p>
+      <label class="field">Model<select id="model"></select></label>
+    </div>
+    <p class="scripted-note" id="scriptedNote" hidden>The judge and witnesses use the extension’s own written lines instead of AI: free, and no key needed. You can add a key any time in Settings.</p>
     <p class="key-status" id="keyStatus" role="status"></p>
   </div>`;
 }
 
 // Settings state shared by both pages.
 function readSettings(settings) {
-  const provider = settings.provider || (settings.mode === "openrouter" ? "openrouter" : "anthropic");
+  // provider: "anthropic" | "openrouter" | "scripted" (no API key)
+  const provider = settings.mode === "scripted" ? "scripted" : settings.provider || (settings.mode === "openrouter" ? "openrouter" : "anthropic");
   return {
     goalName: settings.goalName || "",
     goalAmount: settings.goalAmount || "",
@@ -198,7 +203,6 @@ function readSettings(settings) {
     anthropicModel: settings.anthropicModel || PROVIDERS.anthropic.models[0][0],
     openrouterKey: settings.openrouterKey || "",
     openrouterModel: settings.openrouterModel || PROVIDERS.openrouter.models[0][0],
-    scripted: settings.mode === "scripted",
   };
 }
 
@@ -216,8 +220,7 @@ function writeSettings(settings, s) {
     anthropicModel: s.anthropicModel,
     openrouterKey: s.openrouterKey,
     openrouterModel: s.openrouterModel,
-    // The court uses the AI provider unless the testing switch in Settings turns on the scripted court.
-    mode: s.scripted ? "scripted" : s.provider,
+    mode: s.provider, // the court runs on this: an AI provider, or "scripted"
   };
 }
 
@@ -246,8 +249,13 @@ const keyLooksRight = (provider, key) => key.startsWith(PROVIDERS[provider].pref
 function wireJudge(root, s, onChange) {
   const key = root.querySelector("#apiKey"), model = root.querySelector("#model"), status = root.querySelector("#keyStatus");
   const draw = () => {
-    const p = PROVIDERS[s.provider];
     for (const r of root.querySelectorAll("input[name=provider]")) r.checked = r.value === s.provider;
+    const scripted = s.provider === "scripted";
+    root.querySelector("#keyFields").hidden = scripted;
+    root.querySelector("#scriptedNote").hidden = !scripted;
+    setKeyStatus(status, "");
+    if (scripted) return;
+    const p = PROVIDERS[s.provider];
     key.value = s[p.keyField];
     key.placeholder = `${p.prefix}…`;
     root.querySelector("#keyWhere").textContent = p.where;
@@ -261,11 +269,13 @@ function wireJudge(root, s, onChange) {
     onChange?.();
   });
   key.addEventListener("input", () => {
+    if (s.provider === "scripted") return;
     s[PROVIDERS[s.provider].keyField] = key.value.trim();
     setKeyStatus(status, "");
     onChange?.();
   });
   model.addEventListener("change", () => {
+    if (s.provider === "scripted") return;
     s[PROVIDERS[s.provider].modelField] = model.value;
     onChange?.();
   });
@@ -285,6 +295,7 @@ function setKeyStatus(el, text, tone = "") {
 // Format check, then a free call to the provider. Resolves true when the key works.
 // Network trouble doesn't block: it says so and lets you carry on.
 async function checkJudgeKey(s, status) {
+  if (s.provider === "scripted") return setKeyStatus(status, ""), true; // no key to check
   const p = PROVIDERS[s.provider];
   const key = s[p.keyField];
   if (!key) return setKeyStatus(status, `Paste your ${p.by} to continue.`, "bad"), false;
@@ -303,4 +314,11 @@ async function checkJudgeKey(s, status) {
 }
 
 // True when the AI judge has a key in the right format for the chosen provider.
-const judgeReady = (s) => keyLooksRight(s.provider, s[PROVIDERS[s.provider].keyField] || "");
+const judgeReady = (s) => s.provider === "scripted" || keyLooksRight(s.provider, s[PROVIDERS[s.provider].keyField] || "");
+// One line describing the judge, for summaries.
+function judgeSummary(s) {
+  if (s.provider === "scripted") return ["Judge", "Scripted judge (no API key)"];
+  const p = PROVIDERS[s.provider];
+  const model = p.models.find(([v]) => v === s[p.modelField])?.[1].split(" · ")[0] || s[p.modelField];
+  return ["AI judge", `${model} with your ${p.by}`];
+}

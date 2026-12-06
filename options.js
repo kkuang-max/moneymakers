@@ -23,7 +23,7 @@ function syncGoalButtons() {
   $("removeGoal").hidden = !hasGoal();
 }
 function syncJudgeMissing() {
-  $("judgeMissing").hidden = s.scripted || judgeReady(s);
+  $("judgeMissing").hidden = judgeReady(s);
 }
 
 for (const el of document.querySelectorAll("[data-title]")) el.textContent = SECTIONS[el.dataset.title].title;
@@ -39,7 +39,9 @@ chrome.storage.local.get({ settings: {} }).then(({ settings }) => {
   const goal = wireGoal($("goalCard"), s);
   renderSkipEditor($("skips"), s, () => save());
   wireCharacter($("characterFields"), s, () => save("Character saved"));
-  const judge = wireJudge($("judgeCard"), s);
+  const saveLabel = () => ($("saveKey").textContent = s.provider === "scripted" ? "Save" : "Check and save key");
+  const judge = wireJudge($("judgeCard"), s, saveLabel);
+  saveLabel();
 
   $("updateGoal").onclick = async () => {
     goal.keep();
@@ -59,20 +61,14 @@ chrome.storage.local.get({ settings: {} }).then(({ settings }) => {
     e.currentTarget.disabled = true;
     const ok = await checkJudgeKey(s, judge.status);
     e.currentTarget.disabled = false;
-    if (ok) await save("AI judge saved");
+    if (ok) await save(s.provider === "scripted" ? "Using the scripted judge" : "AI judge saved");
   };
 
-  $("scripted").checked = s.scripted;
-  $("scripted").onchange = () => {
-    s.scripted = $("scripted").checked;
-    save(s.scripted ? "Using the scripted court" : "Using the AI judge");
-  };
   $("savedSoFar").value = settings.savedSoFar || "";
   $("savedSoFar").oninput = () => {
     clearTimeout($("savedSoFar").t);
     $("savedSoFar").t = setTimeout(() => save("Saved", { savedSoFar: $("savedSoFar").value }), 500);
   };
-  if (s.scripted) $("dev").open = true;
 
   syncGoalButtons();
   syncJudgeMissing();
