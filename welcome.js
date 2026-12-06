@@ -1,49 +1,39 @@
-// First-time setup (Figma "Setup pages", S1-S5). Opens in a tab right after install.
-// S1 welcome -> S2 goal (optional) -> S3 skip list -> S4 all set -> S5 "lives in the toolbar".
+// First-time setup. Opens in a tab right after install.
+// Welcome -> 1 Savings goal -> 2 Skip list -> 3 Your character -> 4 AI judge (own API key, required)
+// -> You're all set -> "lives in the toolbar".
+// Steps 1-4 are the same sections, in the same order and words, as Settings (options.html).
 const app = document.getElementById("app");
-const state = { step: 0, goalName: "", goalAmount: "", goalDate: "", skips: [...DEFAULT_SKIPS], custom: [] };
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+let s = readSettings({});
+let step = 0;
 
 chrome.storage.local.get({ settings: {} }).then(({ settings }) => {
-  Object.assign(state, {
-    goalName: settings.goalName || "",
-    goalAmount: settings.goalAmount || "",
-    goalDate: settings.goalDate || "",
-    skips: settings.skipCategories || [...DEFAULT_SKIPS],
-    custom: splitCustom(settings.skipCustom),
-  });
+  s = readSettings(settings);
   render();
 });
 
-async function save() {
+async function save(done = false) {
   const { settings = {} } = await chrome.storage.local.get("settings");
-  await chrome.storage.local.set({
-    settings: {
-      ...settings,
-      goalName: state.goalName,
-      goalAmount: state.goalAmount,
-      goalDate: state.goalDate,
-      skipCategories: state.skips,
-      skipCustom: state.custom.join(", "),
-      setupDone: state.step >= 4 || !!settings.setupDone,
-    },
-  });
+  await chrome.storage.local.set({ settings: { ...writeSettings(settings, s), setupDone: done || !!settings.setupDone } });
 }
 
-const go = (step) => {
-  state.step = step;
+const go = (n) => {
+  step = n;
   render();
   window.scrollTo(0, 0);
 };
 
-const stepHeader = (n) => `<div class="top">
+const STEPS = 4;
+const stepHeader = (n, label) => `<div class="top">
   <button class="back-circle" data-back aria-label="Back"><img src="assets/ui/back-18.svg" alt="" /></button>
-  <div class="progress">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}<span>Step ${n} of 3</span></div>
+  <div class="progress">${Array.from({ length: STEPS }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}<span>Step ${n} of ${STEPS} · ${label}</span></div>
 </div>`;
 const backLink = `<button class="text-back" data-back><img src="assets/ui/back-16.svg" alt="" />Back</button>`;
+const sectionTop = (n, key) => `${stepHeader(n, SECTIONS[key].label)}
+    <h1>${SECTIONS[key].title}</h1>
+    <p class="lead">${SECTIONS[key].sub}</p>`;
 
-const STEPS = [
-  // S1 · Welcome
+const VIEWS = [
+  // Welcome
   () => `<section class="setup center">
     <img class="logo" src="assets/ui/logo.svg" alt="" />
     <h1>Welcome to Money Makers</h1>
@@ -54,57 +44,63 @@ const STEPS = [
       <div><span class="ic"><img src="assets/ui/flag.svg" alt="" /></span><b>Skips become savings</b><p>Every “not today” adds up toward what you really want.</p></div>
     </div>
     <button class="btn primary" data-next>Get started</button>
+    <p class="fine">Takes about 2 minutes. You’ll need your own Claude (Anthropic) or OpenRouter API key for the judge.</p>
   </section>`,
 
-  // S2 · Goal (optional)
+  // 1 · Savings goal
   () => `<section class="setup">
-    ${stepHeader(1)}
-    <h1>What are you saving for?</h1>
-    <p class="lead">A goal makes every skip feel like progress. It’s optional, and you can change it anytime.</p>
-    <div class="pick"><span class="tiny">Pick one to start</span><div class="suggest" id="suggest"></div></div>
-    <div class="fields">
-      <label class="field">Goal<input id="gname" placeholder="Spring break trip" value="${esc(state.goalName)}" /></label>
-      <label class="field">Amount<input id="gamount" type="number" min="1" step="1" placeholder="600" value="${esc(state.goalAmount)}" /></label>
-      <label class="field">By<input id="gdate" type="date" value="${esc(state.goalDate)}" /></label>
-    </div>
+    ${sectionTop(1, "goal")}
+    ${goalFieldsHTML(s)}
     <div class="nav">${backLink}<div class="right"><button class="btn ghost" data-skip-goal>Skip, I’ll just save</button><button class="btn primary" data-next>Continue</button></div></div>
   </section>`,
 
-  // S3 · Skip list
+  // 2 · Skip list
   () => `<section class="setup">
-    ${stepHeader(2)}
-    <h1>What should we never ask about?</h1>
-    <p class="lead">Essentials won’t trigger a check-in. Pick from the list or add your own.</p>
-    <div id="skips">
-      <div class="chips"></div>
-      <div class="add-row" style="margin-top:18px"><label class="field">Add a product or store<input placeholder="Contact lenses, Chegg" /></label><button class="btn secondary" type="button" data-add>Add</button></div>
-      <div class="tokens" style="margin-top:12px"></div>
-    </div>
+    ${sectionTop(2, "skips")}
+    ${skipFieldsHTML()}
     <div class="nav">${backLink}<div class="right"><button class="btn primary" data-next>Continue</button></div></div>
   </section>`,
 
-  // S4 · All set
+  // 3 · Your character
+  () => `<section class="setup">
+    ${sectionTop(3, "character")}
+    ${characterFieldsHTML(s)}
+    <div class="nav">${backLink}<div class="right"><button class="btn primary" data-next>Continue</button></div></div>
+  </section>`,
+
+  // 4 · AI judge (required)
+  () => `<section class="setup">
+    ${sectionTop(4, "judge")}
+    ${judgeFieldsHTML()}
+    <div class="nav">${backLink}<div class="right"><button class="btn primary" data-next>Check key and continue</button></div></div>
+  </section>`,
+
+  // You're all set
   () => {
-    const amount = Number(state.goalAmount);
+    const amount = Number(s.goalAmount);
     const goal =
-      state.goalName && amount
-        ? `<div class="card goal-card"><span class="tiny">Your goal</span><span class="name">${esc(state.goalName)}</span><div class="bar"><i style="width:0"></i></div>
-            <div class="row"><span class="blue">$0 of $${amount}</span><span class="muted">${state.goalDate ? `by ${shortDate(state.goalDate)}` : ""}</span></div></div>`
+      s.goalName && amount
+        ? `<div class="card goal-card"><span class="tiny">Your goal</span><span class="name">${escHTML(s.goalName)}</span><div class="bar"><i style="width:0"></i></div>
+            <div class="row"><span class="blue">$0 of $${amount}</span><span class="muted">${s.goalDate ? `by ${shortDate(s.goalDate)}` : ""}</span></div></div>`
         : `<div class="card goal-card"><span class="tiny">Your savings</span><span class="name">$0 saved</span><div class="bar"><i style="width:0"></i></div>
             <div class="row"><span class="blue">Next milestone $100</span><span class="muted">No goal yet, that’s fine</span></div></div>`;
+    const p = PROVIDERS[s.provider];
+    const model = p.models.find(([v]) => v === s[p.modelField])?.[1].split(" · ")[0] || s[p.modelField];
     return `<section class="setup center">
-      ${stepHeader(3)}
       <span class="check-coin"><img src="assets/ui/check-34.svg" alt="" /></span>
       <h1>You’re all set</h1>
       <p class="lead">Next time you check out, we’ll pop in with a quick check. That’s it.</p>
       ${goal}
-      <div class="tip"><span class="ic"><img src="assets/ui/check-16.svg" alt="" /></span><span><b>Never asks about</b> ${esc(skipSummary(state.skips, state.custom))}</span></div>
+      <div class="tip"><span class="ic"><img src="assets/ui/check-16.svg" alt="" /></span><span><b>Never asks about</b> ${escHTML(skipSummary(s.skips, s.custom))}</span></div>
+      <div class="tip"><img class="tip-char" src="assets/characters/defendant-${s.defendant}.png" alt="" /><span><b>You play</b> Defendant ${s.defendant}</span></div>
+      <div class="tip"><span class="ic"><img src="assets/ui/scale-22.svg" alt="" /></span><span><b>AI judge</b> ${escHTML(model)} with your ${p.by}</span></div>
       <div class="tip"><span class="ic"><img src="assets/ui/pin.svg" alt="" /></span><span><b>Pin the jar</b> to your toolbar so your savings are one click away</span></div>
+      <p class="tiny">You can change all of this later in Settings.</p>
       <button class="btn primary wide" data-next>Finish setup</button>
     </section>`;
   },
 
-  // S5 · Lives in the toolbar
+  // Lives in the toolbar
   () => `<div class="done-page">
     <span class="ghost-title">You’re ready</span>
     <div class="search">Head to a store and check out as usual</div>
@@ -112,7 +108,7 @@ const STEPS = [
       <img class="pointer" src="assets/ui/pointer.svg" alt="" />
       <div class="box">
         <b>Money Makers lives here</b>
-        <p>Click the jar anytime to see your savings or change your goal. We’ll pop up on our own when you’re about to check out.</p>
+        <p>Click the jar anytime to see your savings, change your goal or update your settings. We’ll pop up on our own when you’re about to check out.</p>
         <button data-close>Got it</button>
       </div>
     </div>
@@ -120,35 +116,49 @@ const STEPS = [
 ];
 
 function render() {
-  app.innerHTML = STEPS[state.step]();
-  const $ = (s) => app.querySelector(s);
-  for (const b of app.querySelectorAll("[data-back]")) b.onclick = () => go(state.step - 1);
+  app.innerHTML = VIEWS[step]();
+  const $ = (q) => app.querySelector(q);
+  for (const b of app.querySelectorAll("[data-back]")) b.onclick = () => go(step - 1);
+  const next = $("[data-next]");
 
-  if (state.step === 1) {
-    const name = $("#gname"), amount = $("#gamount"), date = $("#gdate");
-    renderSuggestions($("#suggest"), { name, amount });
-    const keep = () => Object.assign(state, { goalName: name.value.trim(), goalAmount: amount.value ? String(Number(amount.value)) : "", goalDate: date.value });
-    for (const el of [name, amount, date]) el.addEventListener("input", keep);
+  if (step === 1) {
+    const g = wireGoal(app, s);
     $("[data-skip-goal]").onclick = () => {
-      Object.assign(state, { goalName: "", goalAmount: "", goalDate: "" });
+      Object.assign(s, { goalName: "", goalAmount: "", goalDate: "" });
       go(2);
     };
-    $("[data-next]").onclick = () => {
-      keep();
-      if (state.goalName && !(Number(state.goalAmount) > 0)) return amount.focus();
+    next.onclick = () => {
+      g.keep();
+      if (s.goalName && !(Number(s.goalAmount) > 0)) return g.amount.focus();
       go(2);
     };
     return;
   }
-  if (state.step === 2) renderSkipEditor($("#skips"), state, () => {});
-  if (state.step === 4) {
-    save();
+  if (step === 2) renderSkipEditor($("#skips"), s, () => {});
+  if (step === 3) wireCharacter(app, s);
+  if (step === 4) {
+    const j = wireJudge(app, s);
+    // A key is required: the button checks it with the provider before moving on.
+    next.onclick = async () => {
+      next.disabled = true;
+      const ok = await checkJudgeKey(s, j.status);
+      next.disabled = false;
+      if (!ok) return j.key.focus();
+      s.scripted = false;
+      await save();
+      setTimeout(() => go(5), 700);
+    };
+    j.key.focus();
+    return;
+  }
+  if (step === 6) {
+    save(true);
     $("[data-close]").onclick = () => chrome.tabs.getCurrent((t) => (t ? chrome.tabs.remove(t.id) : window.close()));
     $("[data-close]").focus();
     return;
   }
-  $("[data-next]").onclick = async () => {
-    if (state.step === 3) await save();
-    go(state.step + 1);
+  next.onclick = async () => {
+    if (step === 5) await save(true);
+    go(step + 1);
   };
 }

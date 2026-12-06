@@ -8,7 +8,7 @@ Screens follow the team's Figma file (Low-Mid-Fi Wireframes Iteration 2, "Hi-fi 
 
 1. Download this repo: **Code → Download ZIP** and unzip it, or `git clone` it.
 2. Open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked**, and pick the unzipped folder.
-3. The setup tab opens: welcome, an optional savings goal, your skip list, then you're all set. (To see it again: **Settings → Court settings → Run setup again**.)
+3. The setup tab opens: welcome, then 4 steps (savings goal, skip list, your character, AI judge), then you're all set. The AI judge step needs your own API key (see below); it's checked with the provider before you can continue. Settings has the same 4 sections in the same order. (To see setup again: **Settings → Testing tools → Run setup again**.)
 4. Go to amazon.com or amazon.ca and click **Buy Now** on a product, or **Proceed to checkout** in your cart.
 
 After pulling new changes, click the reload icon on the extension in `chrome://extensions`, then refresh the Amazon tab.
@@ -49,11 +49,13 @@ Each answer is scored strong (+2), good (+1), neutral (0), weak (-1) or impulse 
 
 ## Who runs the court
 
-Pick in **Settings → Court settings**.
+Everyone brings their own API key. Setup asks for it (step 4, "Connect your AI judge") and checks it with the provider before continuing; change it later in **Settings → AI judge**.
 
-- **Scripted (default, free).** Canned lines in `src/script.js`, filled in with the item, price and your goal.
 - **Claude (Anthropic API key).** Default model Claude Haiku 5.5. Make a key at platform.claude.com.
 - **Any model (OpenRouter key).** Default `anthropic/claude-haiku-5.5`.
+- **Scripted (testing only, free).** **Settings → Testing tools → Use the scripted court**. Canned lines in `src/script.js`, filled in with the item, price and your goal. The court also falls back to it for a turn if the AI call fails.
+
+Until a key is added, the toolbar pop-up and Settings show "Add your API key to start trials".
 
 A Claude Pro or Max *subscription* can't be used to sign in to a third-party extension. If someone on the team has a Max, Ultra or Team plan, those include monthly API credits. Claim them in claude.ai under **Settings → Billing**, then make a key.
 

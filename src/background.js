@@ -196,7 +196,27 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   if (msg?.type === "openOptions") chrome.runtime.openOptionsPage();
+  if (msg?.type === "checkKey") {
+    checkKey(msg.provider, msg.key)
+      .then((r) => sendResponse(r))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
 });
+
+// Setup and Settings check an API key before saving it. Both calls only list
+// account info, so they cost nothing. Returns { ok: true, valid: true|false }.
+async function checkKey(provider, key) {
+  const res =
+    provider === "anthropic"
+      ? await fetch("https://api.anthropic.com/v1/models?limit=1", {
+          headers: { "x-api-key": key, "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
+        })
+      : await fetch("https://openrouter.ai/api/v1/key", { headers: { Authorization: `Bearer ${key}` } });
+  if (res.ok) return { ok: true, valid: true };
+  if (res.status === 401 || res.status === 403) return { ok: true, valid: false };
+  return { ok: false, error: `The provider answered ${res.status}. Try again in a moment.` };
+}
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   // Older builds called OpenRouter mode "live".
