@@ -44,6 +44,8 @@
     li .remove:hover { background: var(--line); }
     li .ic.plain img { width: 16px; height: 16px; }
     li.empty { cursor: default; color: var(--seal); }
+    .wishlist li .ic { background: var(--gold-tint); }
+    .wishlist li .ic img { width: 18px; height: 18px; }
     li.empty:hover { background: none; }
     .tx { border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; font-size: 14px; max-height: 240px; overflow-y: auto; background: var(--white); }
     .tx p { margin: 0 0 6px; }
@@ -81,6 +83,8 @@
   <h2 id="recentTitle" hidden>Recent cases</h2>
   <ul id="history" hidden></ul>
   <div class="tx" id="tx" hidden></div>
+  <h2 id="wishTitle" hidden>Wishlist</h2>
+  <ul id="wishlist" class="wishlist" hidden></ul>
   <script src="shared.js"></script>
   <script src="popup.js"></script>
 </body>

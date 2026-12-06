@@ -22,14 +22,14 @@ Follows the "User flow map" and "Update user Flow" diagrams in the team's Figma.
 1. **Shopping online.** You add something to your cart.
 2. **You click a checkout button.** The skip list is checked item by item, for the items ticked for checkout. It matches each item's name and its Amazon category (looked up in the background as soon as the cart opens, then remembered). Skipped items don't count toward the price. If everything is on the skip list, there's no pop-up at all. Words for each category are in `SKIP_WORDS` in `src/content.js`.
 3. **Quick check pop-up.**
-   - "You're right. I'll save it": the money counts toward your goal, the item goes to your wishlist.
+   - "You're right. I'll save it": the money counts toward your goal. The saved screen has an **Add to wishlist** button if you want it later.
    - "Yes, I want it": the trial starts. With more than one item, you first pick which one to defend.
    - "Never ask about this item": that item never triggers a check-in again.
    - X ("not now"): the order goes through, no guilt message.
 4. **The trial.** "Leave trial" works in any round. It goes back to the cart with no verdict.
 5. **The judge's verdict.** Either "Save it" or "Go for it", with a one-line reason drawn from your answers.
 6. **You decide.** The verdict is advice.
-   - Saving moves the money to your goal and the item to your wishlist.
+   - Saving moves the money to your goal; adding the item to your wishlist is your choice (**Add to wishlist**).
    - "Go for it": straight back to checkout.
    - Appealing a "Save it" ruling and buying anyway: goes through "Totally okay, you thought it through", then the order continues. (The Figma flow shows this for every purchase. The team chose to skip it after an approval.)
 
@@ -93,5 +93,5 @@ Debugging: open DevTools on the Amazon tab and filter the console by `[MM]`. It 
 
 - **API keys in the browser.** Fine for team testing, not for a release. A small proxy would fix that.
 - **Amazon only.** Selectors were checked on live amazon.com in Nov 2026 and will drift.
-- **Wishlist and reminders.** Saved items go to a list inside the extension. There are no reminders yet.
+- **Wishlist and reminders.** Items you add with **Add to wishlist** show under **Wishlist** in the toolbar pop-up (click to open the product, × to remove). There are no reminders yet.
 - **No price comparison.** The Figma deliberating screen shows "Comparing prices", which would need a price API.
