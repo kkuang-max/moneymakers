@@ -42,7 +42,7 @@ The rules are in `src/flow.js`, so key moments always happen for the same reason
 | **4 rounds** | The default experience. |
 | **3 rounds** | Low motivation (two short or "idk" answers by round 3), or the case is already clear (score +4 or -4 by round 3). The verdict comes early. |
 | **Expert witness** | Once, after answer 2, only if the case is too close to call (score -1 to +1). Price arguments call the price analyst, need or usage arguments call the cost-per-use analyst, anything else calls "future you". |
-| **Recess, then 4+ rounds** | After the last round, if the case isn't settled: either your last answers were on the fence ("maybe", "still thinking", "trying"), or it's leaning yes but hasn't cleared the bar. The court calls a short recess and adds a round, up to 6. |
+| **Recess (at most once)** | Before the last question, if the case isn't settled: either your last answers were on the fence ("maybe", "still thinking", "trying"), or it's leaning yes but hasn't cleared the bar. The court calls a short recess, then asks the last question. It never adds rounds: nobody goes past 4, and "Last question" is always the last one. |
 | **Verdict** | Score +2 or more: go for it. Anything less: save it. |
 
 Each answer is scored strong (+2), good (+1), neutral (0), weak (-1) or impulse (-2). It's also flagged if it's low effort or on the fence. In scripted mode the scoring comes from keywords in `src/script.js`. In AI mode the judge model scores it using the rubric in `src/background.js`, but it never decides what happens next.
