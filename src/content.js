@@ -351,8 +351,13 @@
 
   async function addToWishlist(item) {
     const { wishlist } = await getStore();
-    wishlist.unshift({ date: Date.now(), title: item.label, total: item.total, url: location.href });
-    await chrome.storage.local.set({ wishlist: wishlist.slice(0, 100) });
+    const rest = wishlist.filter((w) => w.title !== item.label);
+    rest.unshift({ date: Date.now(), title: item.label, total: item.total, url: location.href });
+    await chrome.storage.local.set({ wishlist: rest.slice(0, 100) });
+  }
+  async function removeFromWishlist(item) {
+    const { wishlist } = await getStore();
+    await chrome.storage.local.set({ wishlist: wishlist.filter((w) => w.title !== item.label) });
   }
 
   // Skip-list filter. Works per item: items on the skip list (or that you said
@@ -651,7 +656,6 @@
     const profile = profileFrom(settings, history); // before this save
     const m = goalMath(profile, item);
     await logOutcome(item, "saved", { where, transcript });
-    await addToWishlist(item);
     pendingButton = null;
     const short = globalThis.gicShortName(item.label);
     const by = profile.goal?.by ? new Date(`${profile.goal.by}T00:00`).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
@@ -666,13 +670,25 @@
           ? ""
           : `<button class="card row-link" data-act="goal">${ICON.flag}<span><b>Give your savings a goal</b><small>A trip, a laptop, a safety net. Every dollar you skip counts toward it.</small></span>${ICON.arrow}</button>`
       }
-      <div class="card wish"><span class="thumb"></span><span>${esc(short)} is on your Money Makers wishlist.${by ? ` Revisit it after ${esc(by)}.` : ""}</span></div>
+      <div class="card wish"><div class="wish-row"><span class="thumb"></span><span class="wish-text">Want it later? Add the ${esc(short)} to your wishlist${by ? ` and revisit it after ${esc(by)}` : ""}.</span></div>
+        <button class="btn outline wish-btn" data-act="wish" aria-pressed="false">${ICON.plus}<span>Add to wishlist</span></button></div>
       ${item.cart ? `<p class="note center">Take the ${esc(short)} out of your cart, then check out the rest as usual.</p>` : ""}
       <button class="btn primary" data-act="done">Done</button>`;
     if (style === "panel") showPanel(html);
     else showPage(`<div class="card-lg">${html}</div>`, "centered");
     on("[data-act=done]", clearUI);
     on("[data-act=goal]", () => showGoalSheet(item, profile.saved + (item.total || 0), style));
+    // Wishlist is a choice, not automatic. The button toggles it.
+    on("[data-act=wish]", async (e) => {
+      const btn = e.currentTarget;
+      const adding = btn.getAttribute("aria-pressed") !== "true";
+      await (adding ? addToWishlist(item) : removeFromWishlist(item));
+      btn.setAttribute("aria-pressed", String(adding));
+      btn.innerHTML = adding ? `${ICON.check}<span>On your wishlist</span>` : `${ICON.plus}<span>Add to wishlist</span>`;
+      $(".wish-text").textContent = adding
+        ? `The ${short} is on your wishlist. Find it in the Money Makers toolbar pop-up.`
+        : `Want it later? Add the ${short} to your wishlist${by ? ` and revisit it after ${by}` : ""}.`;
+    });
   }
 
   // ---------- 16.1 Goal sheet ----------
@@ -865,7 +881,8 @@
     function say(role, text, [n, of] = [1, 1]) {
       record(role, text);
       if (role === "judge") {
-        if (n === 1) judgeBox.innerHTML = bubble(esc(text), 1, of) + (of > 1 ? bubble(DOTS, 2, of, true) : "");
+        // Line 1 shows alone (with "1/2"); line 2's typing bubble only appears just before it.
+        if (n === 1) judgeBox.innerHTML = bubble(esc(text), 1, of);
         else {
           const pending = judgeBox.querySelector(".prompt.pending");
           if (pending) pending.outerHTML = bubble(esc(text), n, of);
@@ -909,13 +926,13 @@
       }
       return () => stage.classList.remove("thinking");
     }
-    // Each line stays up long enough to read: about 3 words a second, 2.5s to 9s.
+    // Each line stays up long enough to read: about 4 words a second, 1.8s to 6s.
     // You can type in the meantime; sending waits until the judge has asked the question.
     const readPause = (t) => {
       const words = String(t || "").split(/\s+/).filter(Boolean).length;
-      return wait(Math.min(9000, Math.max(2500, 1500 + words * 330)));
+      return wait(Math.min(6000, Math.max(1800, 1000 + words * 240)));
     };
-    // Line 2 of 2: its bubble has been showing the dots under line 1; after a short beat it fills in.
+    // Line 2 of 2: a typing bubble appears under line 1 for a short beat, then fills in.
     async function sayNext(text, n, of) {
       if (!judgeBox.querySelector(".prompt.pending")) judgeBox.insertAdjacentHTML("beforeend", bubble(DOTS, n, of, true));
       stage.classList.add("thinking");
@@ -1326,7 +1343,12 @@ img { display: block; flex: none; }
 .hint.box .hint-icon { width: 28px; height: 28px; }
 .hint.box .hint-icon img { width: 16px; height: 16px; }
 .medallion { width: 68px; height: 80px; align-self: center; }
-.wish { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--seal); background: var(--white); }
+.wish { display: flex; flex-direction: column; gap: 12px; font-size: 13px; color: var(--seal); background: var(--white); }
+.wish-row { display: flex; align-items: center; gap: 12px; }
+.wish-text { flex: 1; min-width: 0; line-height: 1.4; }
+.wish-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-size: 15px; }
+.wish-btn svg { width: 16px; height: 16px; }
+.btn.outline.wish-btn[aria-pressed="true"] { background: var(--blue-tint); border-color: var(--blue); color: var(--blue); }
 .thumb { width: 34px; height: 34px; border-radius: 8px; background: var(--line); flex: none; }
 .row-link { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; }
 .row-link span { flex: 1; display: flex; flex-direction: column; }

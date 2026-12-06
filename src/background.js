@@ -108,7 +108,7 @@ async function callOpenRouter(settings, system, schema, caseFile) {
     },
     body: JSON.stringify({
       model: settings.openrouterModel || DEFAULTS.openrouter,
-      max_tokens: 1500,
+      max_tokens: 600,
       messages: [
         { role: "system", content: system },
         { role: "user", content: JSON.stringify(caseFile, null, 2) },
@@ -133,7 +133,7 @@ async function callAnthropic(settings, system, schema, caseFile) {
     },
     body: JSON.stringify({
       model: settings.anthropicModel || DEFAULTS.anthropic,
-      max_tokens: 2000,
+      max_tokens: 800,
       system,
       messages: [{ role: "user", content: JSON.stringify(caseFile, null, 2) }],
       output_config: { effort: "low", format: { type: "json_schema", schema } },

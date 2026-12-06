@@ -115,6 +115,32 @@ async function render() {
 }
 render();
 
+// Wishlist: items you chose "Add to wishlist" on after saving. Click to open, × to remove.
+async function renderWishlist() {
+  const { wishlist } = await chrome.storage.local.get({ wishlist: [] });
+  const list = $("wishlist");
+  $("wishTitle").hidden = list.hidden = !wishlist.length;
+  list.innerHTML = "";
+  for (const w of wishlist.slice(0, 12)) {
+    const li = document.createElement("li");
+    const when = new Date(w.date).toLocaleDateString([], { month: "short", day: "numeric" });
+    li.innerHTML = `<span class="ic"><img src="assets/ui/star.svg" alt="" /></span><span class="t"><b></b><span>Added ${when}</span></span>${w.total != null ? `<span class="tag">${money(w.total)}</span>` : ""}<button class="remove" aria-label="Remove from wishlist" title="Remove from wishlist"><img src="assets/ui/close-18.svg" alt="" /></button>`;
+    li.querySelector("b").textContent = w.title;
+    li.title = w.url ? "Open the product page" : "";
+    li.tabIndex = 0;
+    li.onclick = li.onkeydown = (e) => (e.type === "click" || e.key === "Enter") && w.url && chrome.tabs.create({ url: w.url });
+    li.querySelector(".remove").onclick = async (e) => {
+      e.stopPropagation();
+      const { wishlist: all } = await chrome.storage.local.get({ wishlist: [] });
+      await chrome.storage.local.set({ wishlist: all.filter((x) => !(x.title === w.title && x.date === w.date)) });
+      renderWishlist();
+    };
+    li.querySelector(".remove").onkeydown = (e) => e.stopPropagation();
+    list.appendChild(li);
+  }
+}
+renderWishlist();
+
 function showTranscript(h) {
   const tx = $("tx");
   const lines = h.transcript || [];
