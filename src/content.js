@@ -865,7 +865,8 @@
     function say(role, text, [n, of] = [1, 1]) {
       record(role, text);
       if (role === "judge") {
-        if (n === 1) judgeBox.innerHTML = bubble(esc(text), 1, of) + (of > 1 ? bubble(DOTS, 2, of, true) : "");
+        // Line 1 shows alone (with "1/2"); line 2's typing bubble only appears just before it.
+        if (n === 1) judgeBox.innerHTML = bubble(esc(text), 1, of);
         else {
           const pending = judgeBox.querySelector(".prompt.pending");
           if (pending) pending.outerHTML = bubble(esc(text), n, of);
@@ -909,13 +910,13 @@
       }
       return () => stage.classList.remove("thinking");
     }
-    // Each line stays up long enough to read: about 3 words a second, 2.5s to 9s.
+    // Each line stays up long enough to read: about 4 words a second, 1.8s to 6s.
     // You can type in the meantime; sending waits until the judge has asked the question.
     const readPause = (t) => {
       const words = String(t || "").split(/\s+/).filter(Boolean).length;
-      return wait(Math.min(9000, Math.max(2500, 1500 + words * 330)));
+      return wait(Math.min(6000, Math.max(1800, 1000 + words * 240)));
     };
-    // Line 2 of 2: its bubble has been showing the dots under line 1; after a short beat it fills in.
+    // Line 2 of 2: a typing bubble appears under line 1 for a short beat, then fills in.
     async function sayNext(text, n, of) {
       if (!judgeBox.querySelector(".prompt.pending")) judgeBox.insertAdjacentHTML("beforeend", bubble(DOTS, n, of, true));
       stage.classList.add("thinking");
