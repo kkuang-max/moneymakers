@@ -122,7 +122,9 @@ h2 { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 700; }
 
 /* AI judge: provider, key, model */
 .judge-setup { display: flex; flex-direction: column; gap: 14px; }
-.providers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.providers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.key-fields { display: flex; flex-direction: column; gap: 14px; }
+.scripted-note { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bill); font-size: 14px; color: var(--seal); }
 .provider {
   position: relative; display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 14px;
   background: var(--white); cursor: pointer;

@@ -21,7 +21,7 @@
 
     <div class="judge-missing" id="judgeMissing" hidden>
       <b>Add your API key to start trials</b>
-      <span>The judge needs your own Claude (Anthropic) or OpenRouter key. Add it under AI judge below.</span>
+      <span>Add your own Claude (Anthropic) or OpenRouter key under AI judge below, or pick “No API key” to use the scripted judge.</span>
     </div>
 
     <section class="card" id="goalCard">
@@ -55,7 +55,6 @@
 
     <details class="card dev" id="dev">
       <summary><h2>Testing tools</h2><span class="tiny">For the team</span></summary>
-      <label class="check"><input type="checkbox" id="scripted" /> Use the scripted court instead of the AI judge (no key needed, canned lines)</label>
       <label class="field narrow">Already saved<input id="savedSoFar" type="number" min="0" step="1" placeholder="0" /></label>
       <p class="tiny">The judge's personality is in <code>personality/judge.md</code> and the witness's in <code>personality/witness.md</code>.</p>
       <div class="row">

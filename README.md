@@ -49,13 +49,15 @@ Each answer is scored strong (+2), good (+1), neutral (0), weak (-1) or impulse 
 
 ## Who runs the court
 
-Everyone brings their own API key. Setup asks for it (step 4, "Connect your AI judge") and checks it with the provider before continuing; change it later in **Settings → AI judge**.
+Setup step 4 ("Connect your AI judge") and **Settings → AI judge** offer three choices. For an AI judge, bring your own key; it's checked with the provider before it's saved.
 
 - **Claude (Anthropic API key).** Default model Claude Haiku 5.5. Make a key at platform.claude.com.
 - **Any model (OpenRouter key).** Default `anthropic/claude-haiku-5.5`.
-- **Scripted (testing only, free).** **Settings → Testing tools → Use the scripted court**. Canned lines in `src/script.js`, filled in with the item, price and your goal. The court also falls back to it for a turn if the AI call fails.
+- **No API key (scripted judge, free).** Canned lines in `src/script.js`, filled in with the item, price and your goal. The court also falls back to it for a turn if an AI call fails.
 
-Until a key is added, the toolbar pop-up and Settings show "Add your API key to start trials".
+Until a key is added (or "No API key" is picked), the toolbar pop-up and Settings show "Add your API key to start trials".
+
+Pacing (how long the judge thinks, how long each line stays up) is in `PACE` at the top of `src/content.js`.
 
 A Claude Pro or Max *subscription* can't be used to sign in to a third-party extension. If someone on the team has a Max, Ultra or Team plan, those include monthly API credits. Claim them in claude.ai under **Settings → Billing**, then make a key.
 
