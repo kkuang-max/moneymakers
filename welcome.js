@@ -37,11 +37,11 @@ const VIEWS = [
   () => `<section class="setup center">
     <img class="logo" src="assets/ui/logo.svg" alt="" />
     <h1>Buy what you planned, skip what you didn’t</h1>
-    <p class="lead">Confirm you need a purchase, before you buy it. Skip what you don’t need, and watch your savings grow.</p>
+    <p class="lead">Confirm you need a purchase before you buy it. Skip what you don’t need, and watch your savings grow.</p>
     <div class="how">
-      <div><span class="ic"><img src="assets/ui/bag.svg" alt="" /></span><b>We check in at checkout</b><p>We help you pause, before you make a purchase you might regret.</p></div>
-      <div><span class="ic"><img src="assets/ui/scale-22.svg" alt="" /></span><b>Weigh the evidence, and make the call</b><p>Save it, or make your case to the judge. You weigh the evidence, and decide.</p></div>
-      <div><span class="ic"><img src="assets/ui/flag.svg" alt="" /></span><b>Skips become savings</b><p>Every “not today” adds up to help you afford what you really want.</p></div>
+      <div><span class="ic"><img src="assets/ui/bag.svg" alt="" /></span><b>We check in at Amazon checkout</b><p>We help you pause before you make a purchase you might regret.</p></div>
+      <div><span class="ic"><img src="assets/ui/scale-22.svg" alt="" /></span><b>Weigh the evidence, and make the call</b><p>Save it, or make your case to the judge. The verdict is advice, and you decide.</p></div>
+      <div><span class="ic"><img src="assets/ui/flag.svg" alt="" /></span><b>Skips become savings</b><p>Every skip adds up to help you afford what you really want later.</p></div>
     </div>
     <button class="btn primary" data-next>Get started</button>
     <p class="fine">Takes about 2 minutes. For an AI judge, have your Claude (Anthropic) or OpenRouter API key ready. No key? You can use the scripted judge.</p>
@@ -51,7 +51,7 @@ const VIEWS = [
   () => `<section class="setup">
     ${sectionTop(1, "goal")}
     ${goalFieldsHTML(s)}
-    <div class="nav">${backLink}<div class="right"><button class="btn ghost" data-skip-goal>Skip, I’ll just save</button><button class="btn primary" data-next>Continue</button></div></div>
+    <div class="nav">${backLink}<div class="right"><button class="btn ghost" data-skip-goal>No goal, just save</button><button class="btn primary" data-next>Continue</button></div></div>
   </section>`,
 
   // 2 · Skip list
@@ -88,7 +88,7 @@ const VIEWS = [
     return `<section class="setup center">
       <span class="check-coin"><img src="assets/ui/check-34.svg" alt="" /></span>
       <h1>You’re all set</h1>
-      <p class="lead">Next time you check out, we’ll pop in with a quick check. That’s it.</p>
+      <p class="lead">Next time you check out on Amazon, we’ll pop in with a quick check. That’s it.</p>
       ${goal}
       <div class="tip"><span class="ic"><img src="assets/ui/check-16.svg" alt="" /></span><span><b>Never asks about</b> ${escHTML(skipSummary(s.skips, s.custom))}</span></div>
       <div class="tip"><img class="tip-char" src="assets/characters/defendant-${s.defendant}.png" alt="" /><span><b>You play</b> Defendant ${s.defendant}</span></div>
@@ -107,7 +107,7 @@ const VIEWS = [
       <img class="pointer" src="assets/ui/pointer.svg" alt="" />
       <div class="box">
         <b>Money Makers lives here</b>
-        <p>Click the jar anytime to see your savings, change your goal or update your settings. We’ll pop up on our own when you’re about to check out.</p>
+        <p>Click the jar to see your savings or change your goal. We’ll pop in with a quick check when you check out on Amazon.</p>
         <button data-close>Got it</button>
       </div>
     </div>

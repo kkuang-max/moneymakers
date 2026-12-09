@@ -1,7 +1,7 @@
 // Pieces shared by the setup flow (welcome.html) and Settings (options.html).
 
 const GOAL_SUGGESTIONS = [
-  ["Spring break trip", 600],
+  ["School break trip", 600],
   ["New laptop", 900],
   ["Concert tickets", 150],
   ["Emergency fund", 500],
@@ -99,8 +99,8 @@ const shortDate = (iso) => (iso ? new Date(`${iso}T00:00`).toLocaleDateString([]
 const escHTML = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const SECTIONS = {
-  goal: { label: "Savings goal", title: "What are you saving for?", sub: "A goal makes every skip feel like progress. It’s optional, and you can change it anytime." },
-  skips: { label: "Skip these purchases", title: "What should we never ask about?", sub: "Essentials won’t trigger a check-in. Pick from the list or add your own." },
+  goal: { label: "Savings goal", title: "What are you saving for?", sub: "Set a goal, and we’ll celebrate how you’re saving toward it. This is optional, and you can change it anytime." },
+  skips: { label: "Skip these purchases", title: "What should we never ask about?", sub: "Essentials never trigger a quick check. Pick from the list or add your own." },
   character: { label: "Your character", title: "Pick your character in court", sub: "The defendant you play when a quick check goes to trial." },
   judge: {
     label: "AI judge",
@@ -114,7 +114,7 @@ function goalFieldsHTML(s) {
     <div class="fields">
       <label class="field">Goal<input id="gname" placeholder="Spring break trip" value="${escHTML(s.goalName)}" /></label>
       <label class="field">Amount<input id="gamount" type="number" min="1" step="1" placeholder="600" value="${escHTML(s.goalAmount)}" /></label>
-      <label class="field">By<input id="gdate" type="date" value="${escHTML(s.goalDate)}" /></label>
+      <label class="field">Target date<input id="gdate" type="date" value="${escHTML(s.goalDate)}" /></label>
     </div>`;
 }
 
