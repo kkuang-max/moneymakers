@@ -1132,7 +1132,7 @@
     showPage(`
       <div class="card-lg">
         <h2 class="h1">Totally okay. You thought it through.</h2>
-        <p class="muted">Buying things you want is part of the plan too. ${profile.goal ? "Your goal is right where you left it." : "Your savings are right where you left them."}</p>
+        <p class="muted">Buying what you want is part of the plan too. ${profile.goal ? "Your goal is right where you left it, and so is the judge." : "Your savings are right where you left them."}</p>
         ${goalLine(profile)}
         <button class="btn primary" data-act="back">Back to checkout</button>
         <p class="fine center">The trial closes and the store's checkout continues.</p>
