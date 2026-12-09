@@ -41,7 +41,7 @@ const VIEWS = [
     <div class="how">
       <div><span class="ic"><img src="assets/ui/bag.svg" alt="" /></span><b>We check in at checkout</b><p>We help you pause, before you make a purchase you might regret.</p></div>
       <div><span class="ic"><img src="assets/ui/scale-22.svg" alt="" /></span><b>Weigh the evidence, and make the call</b><p>Save it, or make your case to the judge. You weigh the evidence, and decide.</p></div>
-      <div><span class="ic"><img src="assets/ui/flag.svg" alt="" /></span><b>Skips become savings</b><p>Every “not today” adds up toward what you really want.</p></div>
+      <div><span class="ic"><img src="assets/ui/flag.svg" alt="" /></span><b>Skips become savings</b><p>Every “not today” adds up to help you afford what you really want.</p></div>
     </div>
     <button class="btn primary" data-next>Get started</button>
     <p class="fine">Takes about 2 minutes. For an AI judge, have your Claude (Anthropic) or OpenRouter API key ready. No key? You can use the scripted judge.</p>
